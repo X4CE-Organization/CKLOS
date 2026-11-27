@@ -75,29 +75,59 @@ set +e
     sleep 0.5
     printf './HELLO.RKS\r'
     sleep 0.5
-    printf 'cp MOTD.TXT COPY.TXT\r'
+    printf 'ramcp MOTD.TXT COPY.TXT\r'
     sleep 0.2
-    printf 'wc COPY.TXT\r'
+    printf 'ramwc COPY.TXT\r'
     sleep 0.2
-    printf 'head COPY.TXT 2\r'
+    printf 'ramhead COPY.TXT 2\r'
     sleep 0.2
-    printf 'tail COPY.TXT 1\r'
+    printf 'ramtail COPY.TXT 1\r'
     sleep 0.2
-    printf 'rm COPY.TXT\r'
+    printf 'ramrm COPY.TXT\r'
     sleep 0.2
     printf 'kill 2\r'
     sleep 0.2
-    printf 'write NOTES.TXT alpha beta\r'
+    printf 'ramwrite NOTES.TXT alpha beta\r'
     sleep 0.2
-    printf 'append NOTES.TXT gamma\r'
+    printf 'ramappend NOTES.TXT gamma\r'
     sleep 0.2
     printf 'ramcat NOTES.TXT\r'
     sleep 0.2
-    printf 'mv NOTES.TXT ARCHIVE.TXT\r'
+    printf 'rammv NOTES.TXT ARCHIVE.TXT\r'
     sleep 0.2
-    printf 'stat ARCHIVE.TXT\r'
+    printf 'ramstat ARCHIVE.TXT\r'
     sleep 0.2
-    printf 'rm ARCHIVE.TXT\r'
+    printf 'ramrm ARCHIVE.TXT\r'
+    sleep 0.2
+    printf 'ramdf\r'
+    sleep 0.2
+    printf 'ls\r'
+    sleep 0.2
+    printf 'touch primary.txt\r'
+    sleep 0.2
+    printf 'write primary.txt alpha beta\r'
+    sleep 0.2
+    printf 'append primary.txt gamma\r'
+    sleep 0.2
+    printf 'cat primary.txt\r'
+    sleep 0.2
+    printf 'stat primary.txt\r'
+    sleep 0.2
+    printf 'cp primary.txt primary-copy.txt\r'
+    sleep 0.2
+    printf 'cat primary-copy.txt\r'
+    sleep 0.2
+    printf 'wc primary.txt\r'
+    sleep 0.2
+    printf 'head primary.txt 1\r'
+    sleep 0.2
+    printf 'tail primary.txt 1\r'
+    sleep 0.2
+    printf 'hexdump primary.txt\r'
+    sleep 0.2
+    printf 'mv primary-copy.txt primary-renamed.txt\r'
+    sleep 0.2
+    printf 'rm primary-renamed.txt\r'
     sleep 0.2
     printf 'df\r'
     sleep 0.2
@@ -105,7 +135,7 @@ set +e
     sleep 0.2
     printf 'calc 42 * 7\r'
     sleep 0.2
-    printf 'write PERSIST.TXT persistence survives reboot\r'
+    printf 'ramwrite PERSIST.TXT persistence survives reboot\r'
     sleep 0.2
     printf 'disksave\r'
     sleep 0.3
@@ -232,9 +262,9 @@ if [ "$status" -ne 33 ] && [ "$status" -ne 0 ]; then
 fi
 
 for expected in \
-    'CKLOS 0.18.1 kernel is running' \
+    'CKLOS 0.19.0 kernel is running' \
     'CKLOS>' \
-    'OS        CKLOS 0.18.1' \
+    'OS        CKLOS 0.19.0' \
     'PIT 100 Hz' \
     'Uptime' \
     'Heap allocator: PASS' \
@@ -256,6 +286,12 @@ for expected in \
     'Mode      read/write' \
     'Removed ARCHIVE.TXT' \
     'RAM disk' \
+    'WRITE: primary.txt updated.' \
+    'APPEND: primary.txt updated.' \
+    'Copied primary.txt to primary-copy.txt.' \
+    '1 lines  2 words  15 bytes  primary.txt' \
+    'CKLOSFS2  ' \
+    'primary-renamed.txt' \
     'history' \
     '294' \
     'Saved 2 user file(s)' \

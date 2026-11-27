@@ -2,6 +2,17 @@
 
 All notable changes to CKLOS are documented here.
 
+## 0.19.0 — 2026-10-30
+
+### Changed
+
+- Primary file commands now operate on CKLOSFS2: `ls`, `cat`, `stat`, `df`,
+  `cp`, `wc`, `head`, `tail`, `write`, `append`, `touch`, `mv`, `rm` and
+  `hexdump`.
+- The transient RAM disk has explicit `ramls`, `ramcat`, `ramstat`, `ramdf`,
+  `ramcp`, `ramwc`, `ramhead`, `ramtail`, `ramwrite`, `ramappend`, `ramtouch`,
+  `rammv`, `ramrm` and `ramhexdump` commands.
+
 ## 0.18.1 — 2026-10-30
 
 ### Changed

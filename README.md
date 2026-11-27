@@ -38,7 +38,7 @@ BIOS -> CKLOS 两阶段引导器 -> x86-64 长模式 -> C 内核 -> CKLOS GUI
 - CMOS 实时时钟、CPU 信息、内存布局和设备诊断
 - 整数计算、十六进制查看、颜色主题和 PC 扬声器测试
 
-这是 CKLOS 0.18.0 的开源 x86-64 图形内核版本。它已经有长模式、分页、任务切换、两级持久化存储、ELF64 用户态隔离、静态 musl libc、系统内 C 编译器、VBE 高分辨率图形、UTF-8 编辑器、IPv4/IPv6 TCP、DNS、HTTP、TLS、SSH/SFTP、双向端口转发和 Agent 转发。0.13.0 同时提供 Clang/LLVM 与 GCC 的 C++ 前端独立评估，但尚未提供 C++ 编译器。系统还不是 Linux 那样的完整通用操作系统：USB、完整桌面、多客户端 SSH 和更完整的 curl/wget 兼容性尚未完成。
+这是 CKLOS 0.19.0 的开源 x86-64 图形内核版本。它已经有长模式、分页、任务切换、两级持久化存储、ELF64 用户态隔离、静态 musl libc、系统内 C 编译器、VBE 高分辨率图形、UTF-8 编辑器、IPv4/IPv6 TCP、DNS、HTTP、TLS、SSH/SFTP、双向端口转发和 Agent 转发。0.13.0 同时提供 Clang/LLVM 与 GCC 的 C++ 前端独立评估，但尚未提供 C++ 编译器。系统还不是 Linux 那样的完整通用操作系统：USB、完整桌面、多客户端 SSH 和更完整的 curl/wget 兼容性尚未完成。
 
 ## 安装依赖
 
@@ -104,18 +104,17 @@ make test
 | `kill ID` / `killall` | 停止用户内核任务并回收任务栈 |
 | `history` | 查看命令历史 |
 | `history -c` | 清空命令历史 |
-| `ls` / `stat FILE` | 列出 RAM 盘和当前 CKLOSFS2 目录，或查看 RAM 盘属性 |
-| `cat FILE` | 输出 CKLOSFS2 文本文件 |
-| `ramcat FILE` | 输出 RAM 盘文本文件 |
-| `hexdump FILE` | 输出 RAM 盘文件的十六进制内容 |
-| `cp SRC DST` | 复制文件 |
-| `wc FILE` | 统计行数、单词数和字节数 |
-| `head FILE N` / `tail FILE N` | 输出前 N 行或后 N 行 |
-| `write FILE TEXT` | 创建或覆盖可写文件 |
-| `append FILE TEXT` | 向可写文件追加文本 |
-| `touch FILE` | 创建空文件 |
-| `mv OLD NEW` / `rm FILE` | 重命名或删除文件 |
-| `df` | 查看内存文件系统容量 |
+| `ls [PATH]` / `stat FILE` | 列出或查看 CKLOSFS2 文件 |
+| `cat FILE` / `hexdump FILE` | 输出 CKLOSFS2 文本或十六进制内容 |
+| `cp SRC DST` / `wc FILE` | 复制或统计 CKLOSFS2 文件 |
+| `head FILE N` / `tail FILE N` | 输出 CKLOSFS2 文件前 N 行或后 N 行 |
+| `write` / `append FILE TEXT` | 创建、覆盖或追加 CKLOSFS2 文件 |
+| `touch FILE` / `mv OLD NEW` / `rm PATH` | 创建、重命名或删除 CKLOSFS2 文件 |
+| `df` | 查看 CKLOSFS2 容量和剩余空间 |
+| `ramls` / `ramcat` / `ramstat` | 列出、读取或查看临时 RAM 盘文件 |
+| `ramcp` / `ramwc` / `ramhead` / `ramtail` | 复制、统计或输出 RAM 盘文件 |
+| `ramwrite` / `ramappend` / `ramtouch` | 创建、覆盖或追加 RAM 盘文件 |
+| `rammv` / `ramrm` / `ramhexdump` / `ramdf` | 修改、删除、检查 RAM 盘文件或容量 |
 | `disk` | 查看 ATA 数据盘和已保存文件数 |
 | `disksave` | 把所有可写用户文件保存到 ATA 数据盘 |
 | `diskload` | 从 ATA 数据盘重新载入用户文件 |

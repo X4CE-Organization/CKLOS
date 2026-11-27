@@ -42,6 +42,7 @@ static int split_arguments(char *command);
 static void join_arguments(int first, int argc, char *output, uint32_t capacity);
 static void run_command(int argc);
 static void fs2_list_item(const char *name, uint32_t size, uint8_t type);
+static void print_hex_byte(uint8_t value);
 
 static bool extension_is(const char *name, const char *extension) {
     uint32_t name_length = (uint32_t)strlen(name);
@@ -195,17 +196,21 @@ static void command_help(void) {
         "  HEAP / MEMTEST    Kernel allocator usage and self-test\n"
         "  TASKS / SPAWN K   Inspect or create kernel tasks\n"
         "  HISTORY [-C]      Show or clear command history\n"
-        "  LS / STAT FILE    List files or inspect the RAM disk\n"
-        "  CAT FILE          Print a CKLOSFS2 file\n"
-        "  RAMCAT FILE       Print a RAM-disk file\n"
-        "  HEXDUMP FILE      Inspect RAM-disk file contents\n"
-        "  CP / WC           Copy files or count lines, words and bytes\n"
-        "  HEAD / TAIL FILE  Print the first or last ten lines\n"
-        "  TOUCH FILE        Create an empty writable file\n"
-        "  WRITE FILE TEXT   Create or overwrite a file\n"
-        "  APPEND FILE TEXT  Append text to a writable file\n"
-        "  MV OLD NEW / RM   Rename or remove a file\n"
-        "  DF                RAM-disk capacity and usage\n"
+        "  LS [PATH]         List the CKLOSFS2 current directory\n"
+        "  CAT/STAT FILE     Read or inspect a CKLOSFS2 file\n"
+        "  CP/WC FILE        Copy, count lines/words/bytes in CKLOSFS2\n"
+        "  HEAD/TAIL FILE    Print first or last CKLOSFS2 lines\n"
+        "  TOUCH/WRITE       Create CKLOSFS2 files\n"
+        "  APPEND/MV/RM      Modify CKLOSFS2 files\n"
+        "  HEXDUMP FILE      Inspect a CKLOSFS2 file\n"
+        "  DF                Show CKLOSFS2 capacity and free space\n"
+        "  RAMLS/RAMCAT      List or read the transient RAM disk\n"
+        "  RAMSTAT/RAMDF     Inspect RAM files or capacity\n"
+        "  RAMCP/RAMWC       Copy or count RAM files\n"
+        "  RAMHEAD/RAMTAIL   Print RAM file lines\n"
+        "  RAMTOUCH/RAMWRITE Create or overwrite RAM files\n"
+        "  RAMAPPEND/RAMMV   Modify RAM files, RAMRM removes them\n"
+        "  RAMHEXDUMP FILE   Inspect RAM file contents\n"
         "  DISK / DISKSAVE   Inspect or save files to the ATA data disk\n"
         "  DISKLOAD          Reload saved user files from the ATA disk\n"
         "  RUN FILE.CKL      Execute a text command script\n"
@@ -747,12 +752,6 @@ static void command_ls(void) {
         console_write("  ");
         console_print_uint(file->size);
         console_write(file->read_only ? " bytes  [RO]\n" : " bytes  [RW]\n");
-    }
-    if (fs2_available()) {
-        console_printf("\nCKLOSFS2 %s\n", fs2_get_cwd());
-        if (fs2_list(".", fs2_list_item) != 0) {
-            console_write("  <cannot list current FS2 directory>\n");
-        }
     }
 }
 
@@ -1553,6 +1552,20 @@ static void command_fswrite(int argc) {
     console_write("File written.\n");
 }
 
+static void command_fswrite_mode(int argc, bool append) {
+    if (argc < 2) {
+        console_write(append ? "Usage: APPEND FILE TEXT\n" : "Usage: WRITE FILE TEXT\n");
+        return;
+    }
+    char text[VFS_CONTENT_CAPACITY + 1];
+    join_arguments(2, argc, text, sizeof(text));
+    if (fs2_write(arguments[1], text, (uint32_t)strlen(text), append) != 0) {
+        console_write(append ? "APPEND: failed.\n" : "WRITE: failed.\n");
+        return;
+    }
+    console_printf("%s: %s updated.\n", append ? "APPEND" : "WRITE", arguments[1]);
+}
+
 static void command_fscat(int argc) {
     if (argc != 2) {
         console_write("Usage: FSCAT FILE\n");
@@ -1577,6 +1590,267 @@ static void command_fscat(int argc) {
         console_write("FSCAT: read failed.\n");
     }
     kfree(buffer);
+}
+
+static void command_fsstat(int argc) {
+    if (argc != 2) {
+        console_write("Usage: STAT FILE\n");
+        return;
+    }
+    uint32_t size;
+    uint8_t type;
+    if (fs2_stat(arguments[1], &size, &type) != 0) {
+        console_write("STAT: file not found.\n");
+        return;
+    }
+    console_printf("Name      %s\nSize      %u bytes\nType      %s\n",
+                   arguments[1], size,
+                   type == FS2_TYPE_DIRECTORY ? "directory" : "file");
+}
+
+static void command_fsdf(void) {
+    if (!fs2_available()) {
+        console_write("CKLOSFS2 is not mounted.\n");
+        return;
+    }
+    uint32_t total = fs2_capacity_bytes();
+    uint32_t free = fs2_free_bytes();
+    console_printf("CKLOSFS2  %u / %u bytes free\n",
+                   free, total);
+}
+
+static void command_fstouch(int argc) {
+    if (argc != 2) {
+        console_write("Usage: TOUCH FILE\n");
+        return;
+    }
+    if (fs2_write(arguments[1], "", 0, false) != 0) {
+        console_write("TOUCH: failed.\n");
+        return;
+    }
+    console_printf("Created %s.\n", arguments[1]);
+}
+
+static void command_fscopy(int argc) {
+    if (argc != 3) {
+        console_write("Usage: CP SOURCE DESTINATION\n");
+        return;
+    }
+    if (strcmp(arguments[1], arguments[2]) == 0) {
+        console_write("CP: source and destination are the same.\n");
+        return;
+    }
+    uint32_t size;
+    uint8_t type;
+    if (fs2_stat(arguments[1], &size, &type) != 0 || type != FS2_TYPE_FILE) {
+        console_write("CP: source not found.\n");
+        return;
+    }
+    if (fs2_write(arguments[2], "", 0, false) != 0) {
+        console_write("CP: cannot create destination.\n");
+        return;
+    }
+    uint8_t buffer[4096];
+    uint32_t offset = 0;
+    while (offset < size) {
+        uint32_t part = size - offset < sizeof(buffer)
+                      ? size - offset : (uint32_t)sizeof(buffer);
+        uint32_t actual = 0;
+        if (fs2_read_at(arguments[1], offset, buffer, part, &actual) != 0
+            || actual != part
+            || fs2_write(arguments[2], buffer, actual, true) != 0) {
+            console_write("CP: copy failed.\n");
+            return;
+        }
+        offset += part;
+    }
+    console_printf("Copied %s to %s.\n", arguments[1], arguments[2]);
+}
+
+static int fs2_count_lines(const char *path, uint32_t size, uint32_t *lines) {
+    uint8_t buffer[512];
+    uint32_t offset = 0;
+    uint32_t count = 0;
+    bool last_newline = true;
+    while (offset < size) {
+        uint32_t part = size - offset < sizeof(buffer)
+                      ? size - offset : (uint32_t)sizeof(buffer);
+        uint32_t actual = 0;
+        if (fs2_read_at(path, offset, buffer, part, &actual) != 0
+            || actual != part) return -1;
+        for (uint32_t index = 0; index < part; index++) {
+            if (buffer[index] == '\n') count++;
+            last_newline = buffer[index] == '\n';
+        }
+        offset += part;
+    }
+    if (size && !last_newline) count++;
+    *lines = count;
+    return 0;
+}
+
+static int fs2_line_offset(const char *path, uint32_t size, uint32_t skip,
+                           uint32_t *offset) {
+    uint8_t buffer[512];
+    uint32_t position = 0;
+    uint32_t lines = 0;
+    while (position < size) {
+        uint32_t part = size - position < sizeof(buffer)
+                      ? size - position : (uint32_t)sizeof(buffer);
+        uint32_t actual = 0;
+        if (fs2_read_at(path, position, buffer, part, &actual) != 0
+            || actual != part) return -1;
+        for (uint32_t index = 0; index < part; index++) {
+            if (buffer[index] == '\n' && ++lines == skip) {
+                *offset = position + index + 1;
+                return 0;
+            }
+        }
+        position += part;
+    }
+    *offset = size;
+    return skip == lines ? 0 : -1;
+}
+
+static void command_fswc(int argc) {
+    if (argc != 2) {
+        console_write("Usage: WC FILE\n");
+        return;
+    }
+    uint32_t size;
+    uint8_t type;
+    if (fs2_stat(arguments[1], &size, &type) != 0 || type != FS2_TYPE_FILE) {
+        console_write("WC: file not found.\n");
+        return;
+    }
+    uint32_t lines = 0;
+    uint32_t words = 0;
+    bool in_word = false;
+    bool ends_newline = false;
+    uint8_t buffer[512];
+    uint32_t offset = 0;
+    while (offset < size) {
+        uint32_t part = size - offset < sizeof(buffer)
+                      ? size - offset : (uint32_t)sizeof(buffer);
+        uint32_t actual = 0;
+        if (fs2_read_at(arguments[1], offset, buffer, part, &actual) != 0
+            || actual != part) {
+            console_write("WC: read failed.\n");
+            return;
+        }
+        for (uint32_t index = 0; index < part; index++) {
+            char character = (char)buffer[index];
+            if (character == '\n') lines++;
+            bool whitespace = character == ' ' || character == '\t'
+                           || character == '\n' || character == '\r';
+            if (!whitespace && !in_word) words++;
+            in_word = !whitespace;
+            ends_newline = character == '\n';
+        }
+        offset += part;
+    }
+    if (size && !ends_newline) lines++;
+    console_printf("%u lines  %u words  %u bytes  %s\n",
+                   lines, words, size, arguments[1]);
+}
+
+static void command_fs_lines(int argc, bool tail) {
+    if (argc < 2 || argc > 3) {
+        console_write(tail ? "Usage: TAIL FILE [LINES]\n" : "Usage: HEAD FILE [LINES]\n");
+        return;
+    }
+    uint32_t size;
+    uint8_t type;
+    if (fs2_stat(arguments[1], &size, &type) != 0 || type != FS2_TYPE_FILE) {
+        console_write(tail ? "TAIL: file not found.\n" : "HEAD: file not found.\n");
+        return;
+    }
+    uint32_t requested = 10;
+    if (argc == 3) {
+        bool valid;
+        int32_t parsed = parse_int(arguments[2], &valid);
+        if (!valid || parsed < 1 || parsed > 100) {
+            console_write("Line count must be between 1 and 100.\n");
+            return;
+        }
+        requested = (uint32_t)parsed;
+    }
+    uint32_t total = 0;
+    if (fs2_count_lines(arguments[1], size, &total) != 0) {
+        console_write("Read failed.\n");
+        return;
+    }
+    uint32_t start = 0;
+    uint32_t end = size;
+    if (tail) {
+        uint32_t skip = total > requested ? total - requested : 0;
+        if (skip && fs2_line_offset(arguments[1], size, skip, &start) != 0) {
+            console_write("Read failed.\n");
+            return;
+        }
+    } else if (total > requested
+               && fs2_line_offset(arguments[1], size, requested, &end) != 0) {
+        console_write("Read failed.\n");
+        return;
+    }
+    uint8_t buffer[512];
+    uint32_t offset = start;
+    while (offset < end) {
+        uint32_t part = end - offset < sizeof(buffer)
+                      ? end - offset : (uint32_t)sizeof(buffer);
+        uint32_t actual = 0;
+        if (fs2_read_at(arguments[1], offset, buffer, part, &actual) != 0
+            || actual != part) {
+            console_write("Read failed.\n");
+            return;
+        }
+        for (uint32_t index = 0; index < actual; index++) {
+            console_putc((char)buffer[index]);
+        }
+        offset += actual;
+    }
+    if (end > start) {
+        uint8_t last = 0;
+        uint32_t actual = 0;
+        fs2_read_at(arguments[1], end - 1, &last, 1, &actual);
+        if (actual == 1 && last != '\n') console_putc('\n');
+    }
+}
+
+static void command_fs_hexdump(int argc) {
+    if (argc != 2) {
+        console_write("Usage: HEXDUMP FILE\n");
+        return;
+    }
+    uint32_t size;
+    uint8_t type;
+    if (fs2_stat(arguments[1], &size, &type) != 0 || type != FS2_TYPE_FILE) {
+        console_write("HEXDUMP: file not found.\n");
+        return;
+    }
+    uint8_t buffer[16];
+    for (uint32_t offset = 0; offset < size; offset += 16) {
+        uint32_t part = size - offset < 16 ? size - offset : 16;
+        uint32_t actual = 0;
+        if (fs2_read_at(arguments[1], offset, buffer, part, &actual) != 0
+            || actual != part) {
+            console_write("HEXDUMP: read failed.\n");
+            return;
+        }
+        console_print_hex(offset);
+        console_putc(' ');
+        for (uint32_t column = 0; column < 16; column++) {
+            if (column < actual) print_hex_byte(buffer[column]);
+            else console_write("  ");
+            console_putc(' ');
+        }
+        console_putc('|');
+        for (uint32_t column = 0; column < actual; column++) {
+            char character = (char)buffer[column];
+            console_putc(character >= 32 && character <= 126 ? character : '.');
+        }
+        console_write("|\n");
+    }
 }
 
 static void command_fsrm(int argc) {
@@ -1880,22 +2154,36 @@ static void run_command(int argc) {
     } else if (strcmp(arguments[0], "sleep") == 0) {
         command_sleep(argc);
     } else if (strcmp(arguments[0], "ls") == 0) {
+        command_fs2(argc);
+    } else if (strcmp(arguments[0], "ramls") == 0) {
         command_ls();
     } else if (strcmp(arguments[0], "cat") == 0) {
         command_fscat(argc);
     } else if (strcmp(arguments[0], "ramcat") == 0) {
         command_cat(argc);
     } else if (strcmp(arguments[0], "stat") == 0) {
+        command_fsstat(argc);
+    } else if (strcmp(arguments[0], "ramstat") == 0) {
         command_stat(argc);
     } else if (strcmp(arguments[0], "df") == 0) {
+        command_fsdf();
+    } else if (strcmp(arguments[0], "ramdf") == 0) {
         command_df();
     } else if (strcmp(arguments[0], "cp") == 0) {
+        command_fscopy(argc);
+    } else if (strcmp(arguments[0], "ramcp") == 0) {
         command_copy(argc);
     } else if (strcmp(arguments[0], "wc") == 0) {
+        command_fswc(argc);
+    } else if (strcmp(arguments[0], "ramwc") == 0) {
         command_wc(argc);
     } else if (strcmp(arguments[0], "head") == 0) {
+        command_fs_lines(argc, false);
+    } else if (strcmp(arguments[0], "ramhead") == 0) {
         command_file_lines(argc, false);
     } else if (strcmp(arguments[0], "tail") == 0) {
+        command_fs_lines(argc, true);
+    } else if (strcmp(arguments[0], "ramtail") == 0) {
         command_file_lines(argc, true);
     } else if (strcmp(arguments[0], "disk") == 0) {
         command_disk();
@@ -1949,16 +2237,28 @@ static void run_command(int argc) {
     } else if (strcmp(arguments[0], "fscheck") == 0) {
         command_fscheck();
     } else if (strcmp(arguments[0], "write") == 0) {
+        command_fswrite_mode(argc, false);
+    } else if (strcmp(arguments[0], "ramwrite") == 0) {
         command_write(argc, false);
     } else if (strcmp(arguments[0], "append") == 0) {
+        command_fswrite_mode(argc, true);
+    } else if (strcmp(arguments[0], "ramappend") == 0) {
         command_write(argc, true);
     } else if (strcmp(arguments[0], "touch") == 0) {
+        command_fstouch(argc);
+    } else if (strcmp(arguments[0], "ramtouch") == 0) {
         command_touch(argc);
     } else if (strcmp(arguments[0], "rm") == 0) {
+        command_fsrm(argc);
+    } else if (strcmp(arguments[0], "ramrm") == 0) {
         command_remove(argc);
     } else if (strcmp(arguments[0], "mv") == 0) {
+        command_fsmv(argc);
+    } else if (strcmp(arguments[0], "rammv") == 0) {
         command_rename(argc);
     } else if (strcmp(arguments[0], "hexdump") == 0) {
+        command_fs_hexdump(argc);
+    } else if (strcmp(arguments[0], "ramhexdump") == 0) {
         command_hexdump(argc);
     } else if (strcmp(arguments[0], "history") == 0) {
         command_history(argc);
