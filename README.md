@@ -31,14 +31,14 @@ BIOS -> CKLOS 两阶段引导器 -> x86-64 长模式 -> C 内核 -> CKLOS GUI
 - `int 0x80` 系统调用、`fork`/`execve`/`wait4`、管道、文件描述符继承和定时抢占
 - 固定版本 musl 静态 libc、标准/POSIX 头文件和 `/usr/lib/libc.a`
 - 系统原生 `cck` C 编译器、TinyCC 后端和 C89 到 C23/GNU 模式选择
-- 带 SHA-256 校验的 RKS2 静态可执行容器和默认 `a.rks` 输出
+- 带 SHA-256 校验的 RKS2 静态可执行容器和按源文件名推导的 `.rks` 输出
 - GNU Unifont/WQY Unicode 字体、UTF-8 中文显示和非模态编辑器 `cki`
 - RTL8139 IPv4 TCP/UDP 客户端、DNS A/AAAA、HTTP/1.1 和 BearSSL TLS 1.2
 - `cwgt`/`curl` 下载、重定向、POST、Basic Auth、请求头、Range 与断点续传
 - CMOS 实时时钟、CPU 信息、内存布局和设备诊断
 - 整数计算、十六进制查看、颜色主题和 PC 扬声器测试
 
-这是 CKLOS 0.17.1 的开源 x86-64 图形内核版本。它已经有长模式、分页、任务切换、两级持久化存储、ELF64 用户态隔离、静态 musl libc、系统内 C 编译器、VBE 高分辨率图形、UTF-8 编辑器、IPv4/IPv6 TCP、DNS、HTTP、TLS、SSH/SFTP、双向端口转发和 Agent 转发。0.13.0 同时提供 Clang/LLVM 与 GCC 的 C++ 前端独立评估，但尚未提供 C++ 编译器。系统还不是 Linux 那样的完整通用操作系统：USB、完整桌面、多客户端 SSH 和更完整的 curl/wget 兼容性尚未完成。
+这是 CKLOS 0.17.2 的开源 x86-64 图形内核版本。它已经有长模式、分页、任务切换、两级持久化存储、ELF64 用户态隔离、静态 musl libc、系统内 C 编译器、VBE 高分辨率图形、UTF-8 编辑器、IPv4/IPv6 TCP、DNS、HTTP、TLS、SSH/SFTP、双向端口转发和 Agent 转发。0.13.0 同时提供 Clang/LLVM 与 GCC 的 C++ 前端独立评估，但尚未提供 C++ 编译器。系统还不是 Linux 那样的完整通用操作系统：USB、完整桌面、多客户端 SSH 和更完整的 curl/wget 兼容性尚未完成。
 
 ## 安装依赖
 
@@ -131,7 +131,7 @@ make test
 | `HELLO.RKS` / `./app.rks` | 直接按文件名执行 RKS，不显示加载器附加信息 |
 | `elfexec FILE.ELF` | 在 ring 3 装载并执行静态 ELF64 程序 |
 | `procs` | 显示活动进程数和当前 PID |
-| `cck FILE.c` | 使用 TinyCC 后端编译静态 ELF64，并默认生成 `a.rks` |
+| `cck FILE.c` | 编译为同名 `.rks`，例如 `1.c` 生成 `1.rks` |
 | `cki FILE` | 打开全屏编辑器；相对名称保存到 `/home/cklos`，支持 `NEW`/`Ctrl+N` |
 | `dns HOST` | 查询 A 和 AAAA 记录 |
 | `cwgt URL` | 下载 HTTP/HTTPS 内容，支持重定向、POST、请求头和断点续传 |
@@ -164,7 +164,7 @@ Hello from HELLO.RKS.
 
 示例源码位于 `programs/hello.c`，ABI 在 `programs/rks_api.h`。`RKS1` 是兼容的旧式 ring-0 程序格式，只用于现有演示。新的隔离程序使用 `ELFEXEC`，运行在 ring 3；示例包括 `USERHELLO.ELF`、`USERFORK.ELF`、`USERFAULT.ELF`、`USEREXEC.ELF`、`USERIO.ELF`、`USERPIPE.ELF`、`USERAGENT.ELF` 和链接 musl 的 `MUSLHELLO.ELF`。
 
-`cck` 使用固定提交的 TinyCC 作为 C 后端。它接受 C89/C90、C99、C11、C17、C23 和对应 GNU 模式，并明确拒绝不存在的 `-std=c98`。`-o app.elf` 生成静态 ELF64；`-o app.rks` 或无 `-o` 生成经 BearSSL SHA-256 校验的 RKS2。C++ 不由 `cck` 处理，具体限制见 [docs/CCK.md](docs/CCK.md)。
+`cck` 使用固定提交的 TinyCC 作为 C 后端。它接受 C89/C90、C99、C11、C17、C23 和对应 GNU 模式，并明确拒绝不存在的 `-std=c98`。`-o app.elf` 生成静态 ELF64；`-o app.rks` 生成经 BearSSL SHA-256 校验的 RKS2。不写 `-o` 时，`1.c` 自动生成 `1.rks`。C++ 不由 `cck` 处理，具体限制见 [docs/CCK.md](docs/CCK.md)。
 
 C++ 前端只完成了独立评估：`make cxx-eval` 会实际编译一个 Clang/LLVM
 freestanding C++23 目标文件；GCC 与标准库移植的依赖、许可证、风险和

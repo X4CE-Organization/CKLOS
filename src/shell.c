@@ -62,6 +62,51 @@ static bool is_executable_name(const char *name) {
     return extension_is(name, ".rks") || extension_is(name, ".elf");
 }
 
+static bool cck_option_takes_value(const char *option) {
+    static const char *options[] = {
+        "-o", "-I", "-D", "-U", "-L", "-l", "-include", "-isystem",
+        "-MF", "-MT", "-MQ", "-x", "-arch", "-target", "-B", "-b"
+    };
+    for (uint32_t index = 0; index < sizeof(options) / sizeof(options[0]);
+         index++) {
+        if (strcmp(option, options[index]) == 0) return true;
+    }
+    return false;
+}
+
+static const char *cck_first_c_source(int argc) {
+    bool consume_next = false;
+    for (int index = 1; index < argc; index++) {
+        if (consume_next) {
+            consume_next = false;
+            continue;
+        }
+        if (cck_option_takes_value(arguments[index])) {
+            consume_next = true;
+            continue;
+        }
+        if (arguments[index][0] != '-'
+            && extension_is(arguments[index], ".c")) {
+            return arguments[index];
+        }
+    }
+    return 0;
+}
+
+static bool cck_default_output(const char *source, char *output,
+                               uint32_t capacity) {
+    const char *dot = 0;
+    for (const char *cursor = source; *cursor; cursor++) {
+        if (*cursor == '/') dot = 0;
+        else if (*cursor == '.') dot = cursor;
+    }
+    uint32_t prefix = (uint32_t)((dot ? dot : source + strlen(source)) - source);
+    if (prefix + 5 > capacity) return false;
+    memcpy(output, source, prefix);
+    memcpy(output + prefix, ".rks", 5);
+    return true;
+}
+
 static uint8_t bcd_to_binary(uint8_t value) {
     return (uint8_t)((value & 0x0F) + ((value >> 4) * 10));
 }
@@ -1067,6 +1112,7 @@ static void command_cck(int argc) {
     bool compile_only = false;
     bool preprocess_only = false;
     bool information_only = false;
+    char default_output[CKI_PATH_MAX];
     for (int index = 1; index < argc; index++) {
         if (strcmp(arguments[index], "-std=c98") == 0) {
             console_write("CCK: C98 is not a C standard. C++98 uses a C++ frontend.\n");
@@ -1091,7 +1137,10 @@ static void command_cck(int argc) {
         user_argv[user_argc++] = "-Wl,-Ttext=0x4000000000";
     }
     if (!output && !compile_only && !preprocess_only && !information_only) {
-        output = "a.rks";
+        const char *source = cck_first_c_source(argc);
+        output = source
+               && cck_default_output(source, default_output, sizeof(default_output))
+               ? default_output : "a.rks";
         user_argv[user_argc++] = "-o";
         user_argv[user_argc++] = output;
     }

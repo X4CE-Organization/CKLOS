@@ -2,6 +2,14 @@
 
 All notable changes to CKLOS are documented here.
 
+## 0.17.2 — 2026-10-30
+
+### Changed
+
+- With no `-o`, `cck` now derives the RKS2 output name from the first C source:
+  `1.c` creates `1.rks`, and `/home/cklos/1.c` creates
+  `/home/cklos/1.rks`.
+
 ## 0.17.1 — 2026-10-30
 
 ### Fixed

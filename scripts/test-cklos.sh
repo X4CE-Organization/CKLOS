@@ -200,7 +200,7 @@ set +e
     sleep 0.2
     printf 'cck /home/cklos/cck_hello.c\r'
     sleep 12
-    printf './a.rks\r'
+    printf './cck_hello.rks\r'
     sleep 4
     printf 'fscat /home/cklos/user-io.txt\r'
     sleep 0.2
@@ -231,9 +231,9 @@ if [ "$status" -ne 33 ] && [ "$status" -ne 0 ]; then
 fi
 
 for expected in \
-    'CKLOS 0.17.1 kernel is running' \
+    'CKLOS 0.17.2 kernel is running' \
     'CKLOS>' \
-    'OS        CKLOS 0.17.1' \
+    'OS        CKLOS 0.17.2' \
     'PIT 100 Hz' \
     'Uptime' \
     'Heap allocator: PASS' \
@@ -297,7 +297,7 @@ for expected in \
     'cklos-gnu17.o' \
     'cklos-c23.o' \
     'cklos-gnu23.o' \
-    'CCK: wrote verified RKS2 executable a.rks.' \
+    'CCK: wrote verified RKS2 executable /home/cklos/cck_hello.rks.' \
     'cck compiled this ELF64 program on CKLOS.' \
     'Shutting down CKLOS'
 do

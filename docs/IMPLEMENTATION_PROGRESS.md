@@ -76,7 +76,7 @@ Completed:
 - Shell-compatible `CCK` command with argument passing and compiler options.
 - Accepted modes from C89/C90 through C17/C23 and matching GNU modes.
 - Explicit `-std=c98` rejection with a C++98 diagnostic.
-- Static ELF64 output and default `a.rks` output.
+- Static ELF64 output and source-derived `.rks` output.
 - RKS2 header, version, payload size, flags and BearSSL SHA-256 verification.
 - Kernel execution of RKS2 by extracting and validating the enclosed ELF64.
 - CKLOS SDK headers for `<stdbit.h>` and `<stdckdint.h>`.
@@ -85,7 +85,7 @@ Completed:
 Verification:
 
 - All declared standard/GNU modes compile the bundled C test.
-- `cck` creates `a.rks` with no `-o`.
+- `cck` creates `1.rks` from `1.c` when no `-o` is specified.
 - The generated RKS2 runs in ring 3 and prints through musl stdio.
 
 Known limitation:

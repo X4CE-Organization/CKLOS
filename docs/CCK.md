@@ -18,7 +18,7 @@ Examples:
 CKLOS> cck -std=c17 -O2 -o /home/cklos/app.elf /home/cklos/app.c
 CKLOS> cck -std=c23 -o /home/cklos/app.rks /home/cklos/app.c
 CKLOS> cck /home/cklos/app.c
-CKLOS> elfexec /home/cklos/app.rks
+CKLOS> ./app.rks
 ```
 
 An output ending in `.rks` is wrapped in an RKS2 container containing:
@@ -29,7 +29,9 @@ An output ending in `.rks` is wrapped in an RKS2 container containing:
 - Static ELF64 payload
 
 The kernel validates RKS2 size, ELF magic and SHA-256 before loading it. With no
-`-o`, `cck` emits `a.rks`.
+`-o`, `cck` derives the output from the first C source: `1.c` becomes `1.rks`,
+and `/home/cklos/1.c` becomes `/home/cklos/1.rks`. The fallback `a.rks` is used
+only when no C source name can be derived.
 
 TinyCC's parser is not a complete implementation of every C23 language
 feature. `cck` supplies the standard-mode matrix, musl headers and CKLOS SDK
