@@ -91,7 +91,7 @@ set +e
     sleep 0.2
     printf 'append NOTES.TXT gamma\r'
     sleep 0.2
-    printf 'cat NOTES.TXT\r'
+    printf 'ramcat NOTES.TXT\r'
     sleep 0.2
     printf 'mv NOTES.TXT ARCHIVE.TXT\r'
     sleep 0.2
@@ -232,9 +232,9 @@ if [ "$status" -ne 33 ] && [ "$status" -ne 0 ]; then
 fi
 
 for expected in \
-    'CKLOS 0.18.0 kernel is running' \
+    'CKLOS 0.18.1 kernel is running' \
     'CKLOS>' \
-    'OS        CKLOS 0.18.0' \
+    'OS        CKLOS 0.18.1' \
     'PIT 100 Hz' \
     'Uptime' \
     'Heap allocator: PASS' \
@@ -492,7 +492,7 @@ set +e
     sleep 0.3
     printf 'disk\r'
     sleep 0.3
-    printf 'cat PERSIST.TXT\r'
+    printf 'ramcat PERSIST.TXT\r'
     sleep 0.3
     printf 'fscheck\r'
     sleep 0.3

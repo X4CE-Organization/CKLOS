@@ -195,8 +195,10 @@ static void command_help(void) {
         "  HEAP / MEMTEST    Kernel allocator usage and self-test\n"
         "  TASKS / SPAWN K   Inspect or create kernel tasks\n"
         "  HISTORY [-C]      Show or clear command history\n"
-        "  LS / STAT FILE    List or inspect the RAM disk\n"
-        "  CAT / HEXDUMP     Print or inspect file contents\n"
+        "  LS / STAT FILE    List files or inspect the RAM disk\n"
+        "  CAT FILE          Print a CKLOSFS2 file\n"
+        "  RAMCAT FILE       Print a RAM-disk file\n"
+        "  HEXDUMP FILE      Inspect RAM-disk file contents\n"
         "  CP / WC           Copy files or count lines, words and bytes\n"
         "  HEAD / TAIL FILE  Print the first or last ten lines\n"
         "  TOUCH FILE        Create an empty writable file\n"
@@ -1880,6 +1882,8 @@ static void run_command(int argc) {
     } else if (strcmp(arguments[0], "ls") == 0) {
         command_ls();
     } else if (strcmp(arguments[0], "cat") == 0) {
+        command_fscat(argc);
+    } else if (strcmp(arguments[0], "ramcat") == 0) {
         command_cat(argc);
     } else if (strcmp(arguments[0], "stat") == 0) {
         command_stat(argc);

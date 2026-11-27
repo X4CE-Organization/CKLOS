@@ -2,6 +2,13 @@
 
 All notable changes to CKLOS are documented here.
 
+## 0.18.1 — 2026-10-30
+
+### Changed
+
+- `cat FILE` now reads from CKLOSFS2. The legacy transient RAM-disk reader is
+  available as `ramcat FILE`.
+
 ## 0.18.0 — 2026-10-30
 
 ### Changed

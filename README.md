@@ -105,7 +105,9 @@ make test
 | `history` | 查看命令历史 |
 | `history -c` | 清空命令历史 |
 | `ls` / `stat FILE` | 列出 RAM 盘和当前 CKLOSFS2 目录，或查看 RAM 盘属性 |
-| `cat FILE` / `hexdump FILE` | 输出文本或十六进制内容 |
+| `cat FILE` | 输出 CKLOSFS2 文本文件 |
+| `ramcat FILE` | 输出 RAM 盘文本文件 |
+| `hexdump FILE` | 输出 RAM 盘文件的十六进制内容 |
 | `cp SRC DST` | 复制文件 |
 | `wc FILE` | 统计行数、单词数和字节数 |
 | `head FILE N` / `tail FILE N` | 输出前 N 行或后 N 行 |
