@@ -5,6 +5,8 @@ BUILD := build
 IMAGE := $(BUILD)/cklos.img
 DATA_IMAGE := $(BUILD)/cklos-data.img
 FS2_IMAGE := $(BUILD)/cklos-fs2.img
+FS2_REBUILD_IMAGE := $(BUILD)/cklos-fs2.rebuild.img
+FS2_HOME_BACKUP := $(BUILD)/fs2-home-backup
 UNIFONT_IMAGE := $(BUILD)/UNIFONT.BIN
 BEARSSL_LIB := third_party/bearssl/build-cklos/libbearssl.a
 TEST_CA := $(BUILD)/test-ca.der
@@ -321,7 +323,22 @@ $(BUILD)/mkfs2: tools/mkfs2.c third_party/littlefs/lfs.c third_party/littlefs/lf
 		third_party/littlefs/lfs.c third_party/littlefs/lfs_util.c -o $@
 
 $(FS2_IMAGE): $(BUILD)/mkfs2 $(BUILD)/fs2-root/.stamp
-	$(BUILD)/mkfs2 $@ $(BUILD)/fs2-root
+	@set -e; \
+	backup=""; \
+	if [ -f "$@" ]; then \
+		rm -rf "$(FS2_HOME_BACKUP)"; \
+		mkdir -p "$(FS2_HOME_BACKUP)"; \
+		$(BUILD)/mkfs2 --dump-home "$@" "$(FS2_HOME_BACKUP)"; \
+		backup="$(FS2_HOME_BACKUP)"; \
+	fi; \
+	rm -f "$(FS2_REBUILD_IMAGE)"; \
+	if [ -n "$$backup" ]; then \
+		$(BUILD)/mkfs2 --with-home "$(FS2_REBUILD_IMAGE)" \
+			"$(BUILD)/fs2-root" "$$backup"; \
+	else \
+		$(BUILD)/mkfs2 "$(FS2_REBUILD_IMAGE)" "$(BUILD)/fs2-root"; \
+	fi; \
+	mv "$(FS2_REBUILD_IMAGE)" "$@"
 
 image: $(BUILD)/boot.bin $(BUILD)/stage2.bin $(BUILD)/kernel.bin \
 	$(BUILD)/HELLO.RKS $(USER_ELVES) $(FS2_IMAGE)

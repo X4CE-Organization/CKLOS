@@ -38,7 +38,7 @@ BIOS -> CKLOS 两阶段引导器 -> x86-64 长模式 -> C 内核 -> CKLOS GUI
 - CMOS 实时时钟、CPU 信息、内存布局和设备诊断
 - 整数计算、十六进制查看、颜色主题和 PC 扬声器测试
 
-这是 CKLOS 0.17.2 的开源 x86-64 图形内核版本。它已经有长模式、分页、任务切换、两级持久化存储、ELF64 用户态隔离、静态 musl libc、系统内 C 编译器、VBE 高分辨率图形、UTF-8 编辑器、IPv4/IPv6 TCP、DNS、HTTP、TLS、SSH/SFTP、双向端口转发和 Agent 转发。0.13.0 同时提供 Clang/LLVM 与 GCC 的 C++ 前端独立评估，但尚未提供 C++ 编译器。系统还不是 Linux 那样的完整通用操作系统：USB、完整桌面、多客户端 SSH 和更完整的 curl/wget 兼容性尚未完成。
+这是 CKLOS 0.18.0 的开源 x86-64 图形内核版本。它已经有长模式、分页、任务切换、两级持久化存储、ELF64 用户态隔离、静态 musl libc、系统内 C 编译器、VBE 高分辨率图形、UTF-8 编辑器、IPv4/IPv6 TCP、DNS、HTTP、TLS、SSH/SFTP、双向端口转发和 Agent 转发。0.13.0 同时提供 Clang/LLVM 与 GCC 的 C++ 前端独立评估，但尚未提供 C++ 编译器。系统还不是 Linux 那样的完整通用操作系统：USB、完整桌面、多客户端 SSH 和更完整的 curl/wget 兼容性尚未完成。
 
 ## 安装依赖
 
@@ -81,7 +81,7 @@ make term
 
 如果希望窗口像普通终端一样自由改变宽高，请使用 `make term`。串口控制台会跟随宿主终端尺寸自动换行，因此这是调整命令行窗口大小最方便的方式。也可以执行 `make run QEMU_RUN_DISPLAY=cocoa,zoom-to-fit=on` 让 QEMU 根据宿主屏幕缩放。
 
-生成的可启动镜像位于 `build/cklos.img`，旧版 2 MiB 数据盘位于 `build/cklos-data.img`，CKLOSFS2 数据盘位于 `build/cklos-fs2.img`。删除数据盘会清除已保存的用户文件。执行自动启动、调度、存储与跨重启测试：
+生成的可启动镜像位于 `build/cklos.img`，旧版 2 MiB 数据盘位于 `build/cklos-data.img`，CKLOSFS2 数据盘位于 `build/cklos-fs2.img`。更新系统文件并重建 FS2 时会自动备份和恢复 `/home/cklos`，新镜像完整生成后才原子替换旧镜像；备份失败时保留旧盘。删除数据盘才会清除用户文件。执行自动启动、调度、存储与跨重启测试：
 
 ```sh
 make test

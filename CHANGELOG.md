@@ -2,6 +2,16 @@
 
 All notable changes to CKLOS are documented here.
 
+## 0.18.0 — 2026-10-30
+
+### Changed
+
+- Rebuilding the system filesystem now preserves `/home/cklos`. The build
+  exports user files from the existing image, creates the new system image at
+  a temporary path, restores the user home, and only then atomically replaces
+  `build/cklos-fs2.img`.
+- Failed exports or restores leave the previous filesystem image untouched.
+
 ## 0.17.2 — 2026-10-30
 
 ### Changed

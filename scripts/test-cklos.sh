@@ -11,6 +11,7 @@ TEST_FS2_IMAGE="$ROOT/build/cklos-test-fs2.img"
 LOG="$ROOT/build/qemu-test.log"
 PERSIST_LOG="$ROOT/build/qemu-persist-test.log"
 IPV6_LOG="$ROOT/build/qemu-ipv6-test.log"
+REBUILD_LOG="$ROOT/build/qemu-fs2-rebuild-test.log"
 QEMU=${QEMU:-$(command -v qemu-system-x86_64 2>/dev/null || true)}
 
 if [ -z "$QEMU" ]; then
@@ -231,9 +232,9 @@ if [ "$status" -ne 33 ] && [ "$status" -ne 0 ]; then
 fi
 
 for expected in \
-    'CKLOS 0.17.2 kernel is running' \
+    'CKLOS 0.18.0 kernel is running' \
     'CKLOS>' \
-    'OS        CKLOS 0.17.2' \
+    'OS        CKLOS 0.18.0' \
     'PIT 100 Hz' \
     'Uptime' \
     'Heap allocator: PASS' \
@@ -546,5 +547,44 @@ do
         exit 1
     fi
 done
+
+REBUILD_FS2="$ROOT/build/cklos-rebuild-test.img"
+REBUILD_HOME="$ROOT/build/fs2-rebuild-home"
+rm -rf "$REBUILD_HOME"
+mkdir -p "$REBUILD_HOME"
+"$ROOT/build/mkfs2" --dump-home "$TEST_FS2_IMAGE" "$REBUILD_HOME"
+"$ROOT/build/mkfs2" --with-home "$REBUILD_FS2" \
+    "$ROOT/build/fs2-root" "$REBUILD_HOME"
+set +e
+{
+    sleep 2
+    printf '\r'
+    sleep 0.2
+    printf 'fscat cki-created.txt\r'
+    sleep 0.3
+    printf 'shutdown\r'
+    sleep 1
+} | "$QEMU" \
+    -m 64M \
+    -cpu max \
+    -drive "file=$TEST_IMAGE,format=raw,if=floppy" \
+    -boot a \
+    -drive "file=$TEST_DATA_IMAGE,format=raw,if=ide,index=0" \
+    -drive "file=$REBUILD_FS2,format=raw,if=ide,index=1" \
+    -netdev user,id=net0 \
+    -device rtl8139,netdev=net0,mac=52:54:00:12:34:56 \
+    -display none \
+    -serial stdio \
+    -monitor none \
+    -no-reboot \
+    -device isa-debug-exit >"$REBUILD_LOG" 2>&1
+rebuild_status=$?
+set -e
+cat "$REBUILD_LOG"
+if [ "$rebuild_status" -ne 33 ] && [ "$rebuild_status" -ne 0 ]; then
+    echo "FS2 rebuild test: unexpected QEMU status $rebuild_status" >&2
+    exit 1
+fi
+grep -F 'created in cki' "$REBUILD_LOG" >/dev/null
 
 echo "CKLOS boot, kernel, scheduler, storage and shell tests passed."

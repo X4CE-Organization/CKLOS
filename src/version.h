@@ -2,6 +2,6 @@
 #define CKLOS_VERSION_H
 
 #define CKLOS_NAME "CKLOS"
-#define CKLOS_VERSION "0.17.2"
+#define CKLOS_VERSION "0.18.0"
 
 #endif
